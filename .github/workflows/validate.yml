@@ -1,0 +1,27 @@
+name: Traceability check
+
+on:
+  pull_request:
+    paths: ["engagement/**", "customer/**", "validator/**"]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  trace-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: pip install pytest && pytest -q
+      - name: Check AI-generated artifacts trace to the customer
+        run: python -m validator.trace_check --engagement engagement --json metrics/ci-run.json --github
+      - name: Upload metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trace-metrics
+          path: metrics/ci-run.json
